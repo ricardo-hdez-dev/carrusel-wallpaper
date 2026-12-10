@@ -8,6 +8,7 @@
   plantilla importar <archivo> --nombre N [--recargar CMD] [--tema T]
   plantilla listar
   recorte agregar <imagen> --nombre N                 regenera esa imagen desde el fondo
+  carrusel                                            abre el carrusel visual
   fondos | estado
 """
 from __future__ import annotations
@@ -199,6 +200,8 @@ def main(argv=None):
     p.add_argument("--nombre", required=True)
     p.set_defaults(fn=cmd_recorte)
 
+    sub.add_parser("carrusel", help="abre el carrusel visual (Super+W)").set_defaults(
+        fn=lambda a: __import__("carrusel_wallpaper.gui", fromlist=["main"]).main())
     sub.add_parser("estado").set_defaults(fn=cmd_estado)
     p = sub.add_parser("fondos", help="lista los fondos de la carpeta configurada")
     p.set_defaults(fn=lambda a: [print(f) for f in config.listar_fondos(
