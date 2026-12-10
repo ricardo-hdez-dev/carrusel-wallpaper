@@ -1,6 +1,7 @@
 """Integración con XFCE: fondo en xfdesktop, tema GTK/xfwm4 y comandos de recarga."""
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -50,10 +51,25 @@ def poner_tema(gtk_nombre, wm_nombre=None):
     _xfconf("-c", "xfwm4", "-p", "/general/theme", "-s", wm_nombre or gtk_nombre)
 
 
+def iconos_actual():
+    return _xfconf("-c", "xsettings", "-p", "/Net/IconThemeName").stdout.strip()
+
+
+def poner_iconos(nombre):
+    _xfconf("-c", "xsettings", "-p", "/Net/IconThemeName", "-s", nombre)
+
+
 def ejecutar(cmd, timeout=15):
-    """Ejecuta un comando de recarga en su propia sesión (no muere con nosotros)."""
+    """Ejecuta un comando de recarga en su propia sesión (no muere con nosotros).
+
+    Dentro de un servicio de systemd (rotación por timer), el comando va en su
+    propio scope: si no, al terminar el servicio systemd mataría lo que lance
+    (por ejemplo, la polybar recién relanzada)."""
+    argv = ["sh", "-c", cmd]
+    if os.environ.get("INVOCATION_ID") and shutil.which("systemd-run"):
+        argv = ["systemd-run", "--user", "--scope", "--quiet", "--collect", *argv]
     try:
-        r = subprocess.run(["sh", "-c", cmd], stdin=subprocess.DEVNULL,
+        r = subprocess.run(argv, stdin=subprocess.DEVNULL,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                            text=True, timeout=timeout, start_new_session=True)
         return r.returncode, r.stderr.strip()
@@ -63,7 +79,9 @@ def ejecutar(cmd, timeout=15):
 
 def notificar(titulo, cuerpo="", icono=None):
     if shutil.which("notify-send"):
-        args = ["notify-send", "-a", "carrusel-wallpaper", titulo, cuerpo]
+        # La etiqueta de pila hace que cada aviso reemplace al anterior en dunst
+        args = ["notify-send", "-a", "carrusel-wallpaper",
+                "-h", "string:x-dunst-stack-tag:carrusel-wallpaper", titulo, cuerpo]
         if icono:
             args[1:1] = ["-i", str(icono)]
         subprocess.run(args, timeout=5, capture_output=True)

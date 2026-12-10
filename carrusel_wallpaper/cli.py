@@ -9,6 +9,8 @@
   plantilla listar
   recorte agregar <imagen> --nombre N                 regenera esa imagen desde el fondo
   carrusel                                            abre el carrusel visual
+  rotar [--aleatorio] [--forzar]                      aplica el siguiente fondo
+  rotacion activar [--cada MIN] [--aleatorio] | desactivar | estado
   fondos | estado
 """
 from __future__ import annotations
@@ -70,7 +72,8 @@ def cmd_restaurar(a):
     from .aplicar import aplicar
     t = temas.cargar(a.tema)
     inf = aplicar(t["colores"], temas.ruta_fondo(t), gtk_fijo=t.get("gtk"),
-                  recortes_fijos=t["recortes"], origen=f"tema {a.tema}")
+                  recortes_fijos=t["recortes"], iconos_fijo=t.get("iconos"),
+                  origen=f"tema {a.tema}")
     return _imprimir_informe(inf)
 
 
@@ -95,7 +98,7 @@ def cmd_tema(a):
     colores = P.completar(colores)
     recortes = {r["nombre"]: r["destino"] for r in config.cargar_destinos()["recorte"]}
     d = temas.guardar(a.nombre, colores, Path(fondo).expanduser() if fondo else None,
-                      a.gtk, recortes)
+                      a.gtk, recortes, a.iconos)
     print(f"tema guardado en {d}")
     return 0
 
@@ -142,6 +145,36 @@ def cmd_recorte(a):
     return 0
 
 
+def cmd_rotar(a):
+    from . import rotacion
+    from .aplicar import aplicar
+    if not a.forzar and rotacion.ventana_en_pantalla_completa():
+        print("hay una ventana en pantalla completa: se salta este turno")
+        return 0
+    fondo = rotacion.siguiente(a.aleatorio)
+    if not fondo:
+        print("error: no hay fondos en la carpeta configurada", file=sys.stderr)
+        return 1
+    pal = cache.obtener(fondo)
+    inf = aplicar(pal.colores, fondo, origen=f"rotación: {fondo.name}")
+    return _imprimir_informe(inf) if not a.silencioso else (1 if inf.errores else 0)
+
+
+def cmd_rotacion(a):
+    from . import rotacion
+    if a.accion == "activar":
+        rotacion.activar(a.cada, a.aleatorio)
+        print(f"rotación activada: cada {a.cada} min{' (al azar)' if a.aleatorio else ''}")
+    elif a.accion == "desactivar":
+        rotacion.desactivar()
+        print("rotación desactivada")
+    activo, detalle = rotacion.estado()
+    print(f"estado: {activo}")
+    if activo == "active":
+        print(detalle)
+    return 0
+
+
 def cmd_estado(_a):
     est = temas.leer_estado()
     gtk, wm = escritorio.tema_actual()
@@ -183,6 +216,7 @@ def main(argv=None):
     p.add_argument("--desde-sh")
     p.add_argument("--fondo")
     p.add_argument("--gtk", help="tema GTK/xfwm4 fijo para este tema")
+    p.add_argument("--iconos", help="tema de íconos fijo para este tema")
     p.add_argument("--extra", action="append", help="clave=#hex adicional (repetible)")
     p.set_defaults(fn=cmd_tema)
 
@@ -199,6 +233,18 @@ def main(argv=None):
     p.add_argument("archivo")
     p.add_argument("--nombre", required=True)
     p.set_defaults(fn=cmd_recorte)
+
+    p = sub.add_parser("rotar", help="aplica el siguiente fondo (lo usa el timer)")
+    p.add_argument("--aleatorio", action="store_true")
+    p.add_argument("--forzar", action="store_true", help="aunque haya pantalla completa")
+    p.add_argument("-q", "--silencioso", action="store_true")
+    p.set_defaults(fn=cmd_rotar)
+
+    p = sub.add_parser("rotacion", help="rotación automática con un timer de systemd")
+    p.add_argument("accion", choices=["activar", "desactivar", "estado"])
+    p.add_argument("--cada", type=int, default=45, help="minutos (mínimo 30; por defecto 45)")
+    p.add_argument("--aleatorio", action="store_true")
+    p.set_defaults(fn=cmd_rotacion)
 
     sub.add_parser("carrusel", help="abre el carrusel visual (Super+W)").set_defaults(
         fn=lambda a: __import__("carrusel_wallpaper.gui", fromlist=["main"]).main())

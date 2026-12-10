@@ -352,7 +352,8 @@ class Carrusel(Gtk.ApplicationWindow):
         def fn():
             t = temas.cargar("neon")
             aplicar(t["colores"], temas.ruta_fondo(t), gtk_fijo=t.get("gtk"),
-                    recortes_fijos=t["recortes"], origen="tema neon")
+                    recortes_fijos=t["recortes"], iconos_fijo=t.get("iconos"),
+                    origen="tema neon")
         self._ejecutar(fn)
 
     # --- dibujo -------------------------------------------------------------

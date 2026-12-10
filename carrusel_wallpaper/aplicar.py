@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from . import escritorio as E
-from . import gtk, plantillas, temas
+from . import gtk, iconos, plantillas, temas
 from .config import PLANTILLAS_DIR, cargar_destinos, expandir
 
 PREFIJO_GTK = "Carrusel"
@@ -57,12 +57,12 @@ def recortar(fondo, destino, ancho, alto):
         os.replace(tmp, destino)
 
 
-def _slot_gtk(prefijo):
-    actual, _ = E.tema_actual()
+def _slot(actual, prefijo):
     return f"{prefijo}-B" if actual == f"{prefijo}-A" else f"{prefijo}-A"
 
 
-def aplicar(colores, fondo=None, gtk_fijo=None, recortes_fijos=None, *, con_gtk=True,
+def aplicar(colores, fondo=None, gtk_fijo=None, recortes_fijos=None, iconos_fijo=None, *,
+            con_gtk=True,
             con_recargas=True, origen=None, notificar=True):
     """Aplica `colores` (todas las claves). Devuelve un Informe.
 
@@ -76,8 +76,20 @@ def aplicar(colores, fondo=None, gtk_fijo=None, recortes_fijos=None, *, con_gtk=
 
     # 1. Fondo (lo primero: es lo que el usuario ve de inmediato)
     if fondo:
+        cfg_f = dest.get("fundido", {})
+        viejo = E.fondo_actual()
+        fundido = None
+        if cfg_f.get("activo", False) and viejo and os.path.isfile(viejo) \
+                and os.path.realpath(viejo) != os.path.realpath(fondo):
+            from .fundido import Fundido
+            fundido = Fundido(viejo, int(cfg_f.get("duracion_ms", 600)))
+            if not fundido.esperar_listo():
+                inf.paso("fundido: el auxiliar no respondió, cambio directo")
         n = E.poner_fondo(fondo)
-        inf.paso(f"fondo puesto en {n} monitor(es)/espacio(s)")
+        if fundido:
+            fundido.soltar()
+        inf.paso(f"fondo puesto en {n} monitor(es)/espacio(s)"
+                 + (" con fundido" if fundido else ""))
 
     # 2. Plantillas
     for p in dest["plantilla"]:
@@ -111,18 +123,40 @@ def aplicar(colores, fondo=None, gtk_fijo=None, recortes_fijos=None, *, con_gtk=
     if con_gtk and cfg_gtk.get("activo", True):
         try:
             if gtk_fijo:
+                carpeta = expandir(cfg_gtk.get("carpeta", "~/.themes")) / gtk_fijo
+                if carpeta.is_dir():
+                    gtk.inyectar_colores(carpeta, colores)
                 if E.tema_actual() != (gtk_fijo, gtk_fijo):
                     E.poner_tema(gtk_fijo)
                 inf.paso(f"tema GTK/xfwm4: {gtk_fijo}")
             else:
                 prefijo = cfg_gtk.get("prefijo", PREFIJO_GTK)
-                nombre = _slot_gtk(prefijo)
+                nombre = _slot(E.tema_actual()[0], prefijo)
                 temas_dir = expandir(cfg_gtk.get("carpeta", "~/.themes"))
                 gtk.generar(colores, cfg_gtk.get("base", BASE_GTK), temas_dir / nombre, nombre)
                 E.poner_tema(nombre)
                 inf.paso(f"tema GTK/xfwm4 generado: {nombre}")
         except (OSError, ValueError) as e:
             inf.error(f"tema GTK: {e}")
+
+    # 4b. Íconos: carpetas de Papirus del color del acento
+    cfg_ic = dest.get("iconos", {})
+    if con_gtk and cfg_ic.get("activo", False):
+        try:
+            if iconos_fijo:
+                if E.iconos_actual() != iconos_fijo:
+                    E.poner_iconos(iconos_fijo)
+                inf.paso(f"íconos: {iconos_fijo}")
+            else:
+                nombre = _slot(E.iconos_actual(), cfg_ic.get("prefijo", "Carrusel-Iconos"))
+                carpeta = expandir(cfg_ic.get("carpeta", "~/.local/share/icons"))
+                iconos.generar(colores, expandir(cfg_ic.get("papirus", "/usr/share/icons/Papirus")),
+                               cfg_ic.get("variante", "blue"), cfg_ic.get("hereda", "Papirus-Dark"),
+                               carpeta / nombre, nombre)
+                E.poner_iconos(nombre)
+                inf.paso(f"íconos generados: {nombre}")
+        except (OSError, ValueError) as e:
+            inf.error(f"íconos: {e}")
 
     # 5. Recargas (una vez cada comando, en orden)
     if con_recargas:

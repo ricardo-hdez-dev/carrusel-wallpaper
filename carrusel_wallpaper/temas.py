@@ -5,6 +5,7 @@
       "colores": {...},              # todas las claves (base + derivadas)
       "fondo": "/ruta/al/fondo.jpg",
       "gtk": "Neon",                 # tema GTK/xfwm4 fijo; null = generarlo
+      "iconos": "Papirus-Dark",      # tema de íconos fijo; null = generarlo
       "recortes": {"rofi-banner": "recortes/rofi-banner.jpg"}
     }
 """
@@ -42,7 +43,7 @@ def cargar(nombre):
     return t
 
 
-def guardar(nombre, colores, fondo=None, gtk=None, recortes=None):
+def guardar(nombre, colores, fondo=None, gtk=None, recortes=None, iconos=None):
     """Guarda un tema. `recortes`: {nombre: ruta_actual} -> se copian dentro del tema."""
     d = ruta(nombre)
     (d / "recortes").mkdir(parents=True, exist_ok=True)
@@ -54,7 +55,7 @@ def guardar(nombre, colores, fondo=None, gtk=None, recortes=None):
             shutil.copy2(origen, dest)
             rec[k] = str(dest.relative_to(d))
     datos = {"nombre": nombre, "colores": colores, "fondo": str(fondo) if fondo else None,
-             "gtk": gtk, "recortes": rec}
+             "gtk": gtk, "iconos": iconos, "recortes": rec}
     (d / "tema.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2))
     return d
 

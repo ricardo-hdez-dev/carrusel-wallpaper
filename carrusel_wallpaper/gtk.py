@@ -130,6 +130,36 @@ class Recoloreador:
         Image.fromarray(a, "RGBA").convert(modo if modo in ("RGBA", "RGB", "LA") else "RGBA").save(ruta)
 
 
+MARCA_INI = "/* carrusel-wallpaper: colores con nombre (no editar) */"
+MARCA_FIN = "/* fin carrusel-wallpaper */"
+
+
+def bloque_colores(colores):
+    """@define-color cw_<clave> para que ~/.config/gtk-3.0/*.css use @cw_accent, etc.
+    GTK3 lee el gtk.css del usuario una sola vez, pero resuelve los colores con
+    nombre a través del tema, que sí se recarga: así cambian también las apps abiertas."""
+    lineas = [f"@define-color cw_{k} {v};" for k, v in colores.items()]
+    return "\n".join([MARCA_INI, *lineas, MARCA_FIN]) + "\n"
+
+
+def inyectar_colores(tema_dir, colores):
+    """Agrega (o reemplaza) el bloque de colores en gtk-3.0/gtk*.css del tema. Idempotente."""
+    cambiado = False
+    for css in sorted((Path(tema_dir).expanduser() / "gtk-3.0").glob("gtk*.css")):
+        s = css.read_text(encoding="utf-8", errors="surrogateescape")
+        nuevo = bloque_colores(colores)
+        if MARCA_INI in s and MARCA_FIN in s:
+            ini = s.index(MARCA_INI)
+            fin = s.index(MARCA_FIN) + len(MARCA_FIN) + 1
+            s2 = s[:ini] + nuevo + s[fin:]
+        else:
+            s2 = nuevo + s
+        if s2 != s:
+            css.write_text(s2, encoding="utf-8", errors="surrogateescape")
+            cambiado = True
+    return cambiado
+
+
 def generar(colores, base, destino, nombre):
     """Copia `base` en `destino` y lo recolorea con la paleta. Devuelve la ruta."""
     base, destino = Path(base).expanduser(), Path(destino).expanduser()
@@ -149,6 +179,7 @@ def generar(colores, base, destino, nombre):
                 rec.texto(p)
             elif f.endswith(".png"):
                 rec.png(p)
+    inyectar_colores(tmp, colores)
     idx = tmp / "index.theme"
     s = re.sub(r"(?m)^(Name|GtkTheme|MetacityTheme)=.*$", lambda m: f"{m.group(1)}={nombre}",
                idx.read_text())
