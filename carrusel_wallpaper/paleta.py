@@ -35,7 +35,8 @@ DERIVADAS = ["red_bright", "green_bright", "yellow_bright", "blue_bright",
              "cyan_bright", "accent_bright", "text_dim", "border_dim"]
 TODAS = CLAVES + DERIVADAS
 
-# Equivalencias con ~/.config/tema-neon/paleta.sh (tema "Neón")
+# Nombres alternativos (en español) usados por el tema "Neón" del autor; `tema guardar
+# --desde-sh` los reconoce y `paleta -f sh-neon` los escribe.
 CLAVES_NEON = {
     "bg": "BG", "surface0": "SURFACE0", "surface1": "SURFACE1", "border": "BORDER",
     "muted": "MUTED", "text": "TEXT", "accent": "ROSA", "accent_strong": "MAGENTA",

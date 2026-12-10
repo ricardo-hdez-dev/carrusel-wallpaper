@@ -1,0 +1,17 @@
+/* ~/.config/gtk-3.0/gtk.css — written by carrusel-wallpaper.
+ * GTK 3 reads this file only once per process, so it uses named colors
+ * (@cw_*) defined by the generated theme, which GTK does reload: apps that
+ * are already open follow the new palette. */
+@define-color accent_color @cw_accent;
+@define-color accent_bg_color @cw_accent;
+@define-color accent_fg_color @cw_bg;
+
+selection, *:selected, textview text selection {
+    background-color: alpha(@cw_accent, 0.35);
+    color: @cw_text;
+}
+
+placessidebar row:selected {
+    background-color: alpha(@cw_accent, 0.18);
+    color: @cw_accent;
+}

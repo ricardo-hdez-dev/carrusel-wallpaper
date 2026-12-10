@@ -1,0 +1,7 @@
+# ~/.config/carrusel-wallpaper/config.toml (optional / opcional)
+
+# Wallpaper folder. Default: $(xdg-user-dir PICTURES)/Wallpapers, /Fondos or the Pictures folder.
+carpeta_fondos = "~/Pictures/Wallpapers"
+
+# Saved theme restored with the `n` key in the carousel (default: the first saved theme).
+# tema_restaurar = "my-theme"

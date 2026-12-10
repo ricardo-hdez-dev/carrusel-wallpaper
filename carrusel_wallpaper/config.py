@@ -1,7 +1,8 @@
 """Rutas y configuración (XDG). Sin rutas fijas: todo se deduce del usuario.
 
 Archivo opcional: ~/.config/carrusel-wallpaper/config.toml
-    carpeta_fondos = "~/Imágenes/Fondos"
+    carpeta_fondos = "~/Pictures/Wallpapers"
+    tema_restaurar = "mi-tema"        # tema guardado que restaura la tecla `n`
 """
 from __future__ import annotations
 

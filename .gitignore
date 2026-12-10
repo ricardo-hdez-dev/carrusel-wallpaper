@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+# Notas locales del autor (no se publican)
+CLAUDE.md

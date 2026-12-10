@@ -1,7 +1,6 @@
 """Genera un tema GTK 2/3/4 + xfwm4 recoloreando un tema base (Nordic-darker por defecto).
 
-Generaliza ~/.config/tema-neon/gtk/recolorear.py: en vez de matices fijos, cada
-color azulado del tema base se reemplaza interpolando en OKLab entre "anclas"
+En vez de matices fijos, cada color azulado del tema base se reemplaza interpolando en OKLab entre "anclas"
 de la paleta (bg, surface0, surface1, border, text para los grises; accent_strong,
 accent, accent_light para los azules de acento). Neutros puros y colores
 semánticos que no son azules se conservan.

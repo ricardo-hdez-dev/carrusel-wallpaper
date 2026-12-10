@@ -26,6 +26,16 @@ def ruta(nombre):
     return TEMAS_DIR / nombre
 
 
+def predeterminado():
+    """Tema a restaurar con la tecla `n`: `tema_restaurar` en config.toml o el primero guardado."""
+    from .config import cargar
+    nombre = cargar().get("tema_restaurar")
+    disponibles = listar()
+    if nombre in disponibles:
+        return nombre
+    return disponibles[0] if disponibles else None
+
+
 def listar():
     if not TEMAS_DIR.is_dir():
         return []
@@ -64,7 +74,8 @@ _RE_SH = re.compile(r'^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=["\']?(#[0-9A-Fa-f]{6
 
 
 def leer_sh(texto):
-    """Lee un paleta.sh (nombres Neón o genéricos en mayúsculas) -> {clave: hex}."""
+    """Lee un archivo de shell con colores (BG="#..."; nombres genéricos en mayúsculas o
+    los alternativos de CLAVES_NEON) -> {clave: hex}."""
     inv = {v: k for k, v in P.CLAVES_NEON.items()}
     col = {}
     for nombre, hx in _RE_SH.findall(texto):

@@ -1,7 +1,7 @@
 """Carrusel GTK3: elige un fondo, previsualiza su paleta y aplícala con Enter.
 
 Teclas: ←/→ (o h/l, rueda) navegar · ↑/↓ acento alternativo · Inicio/Fin ·
-Enter aplicar · n restaurar el tema guardado "neon" · Esc salir.
+Enter aplicar · n restaurar el tema guardado predeterminado · Esc salir.
 La ventana se tiñe con la paleta del fondo seleccionado (vista previa en vivo).
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # n
 from . import cache, config, escritorio, miniaturas, temas  # noqa: E402
 from .color import hex_a_rgb, oklch_a_hex  # noqa: E402
 
-APP_ID = "dev.ricardohdez.CarruselWallpaper"
+APP_ID = "io.github.ricardo_hdez_dev.CarruselWallpaper"
 FUENTE = "JetBrainsMono Nerd Font"
 ALTO = 480
 MINI_W, MINI_H = miniaturas.TAM
@@ -134,6 +134,7 @@ class Carrusel(Gtk.ApplicationWindow):
         self.aplicando = False
         self.tuvo_foco = False
         self.trab = Trabajador()
+        self.tema_base = temas.predeterminado()
 
         est = temas.leer_estado()
         base = (est or {}).get("colores") or NEUTRA
@@ -345,15 +346,16 @@ class Carrusel(Gtk.ApplicationWindow):
         self._ejecutar(fn)
 
     def restaurar(self):
-        if "neon" not in temas.listar():
+        nombre = temas.predeterminado()
+        if not nombre:
             return
         from .aplicar import aplicar
 
         def fn():
-            t = temas.cargar("neon")
+            t = temas.cargar(nombre)
             aplicar(t["colores"], temas.ruta_fondo(t), gtk_fijo=t.get("gtk"),
                     recortes_fijos=t["recortes"], iconos_fijo=t.get("iconos"),
-                    origen="tema neon")
+                    origen=f"tema {nombre}")
         self._ejecutar(fn)
 
     # --- dibujo -------------------------------------------------------------
@@ -470,7 +472,8 @@ class Carrusel(Gtk.ApplicationWindow):
             _texto(cr, "calculando paleta…", W / 2, y + 4, ui["muted"], 10)
         y += 44
 
-        ayuda = "←/→ navegar   ↑/↓ acento   Enter aplicar   n restaurar Neón   Esc salir"
+        restaurar = f"   n restaurar {self.tema_base}" if self.tema_base else ""
+        ayuda = f"←/→ navegar   ↑/↓ acento   Enter aplicar{restaurar}   Esc salir"
         _texto(cr, ayuda, W / 2, y, ui["muted"], 9)
         _texto(cr, f"{self.sel + 1}/{len(self.fondos)}", 26, H - 28, ui["muted"], 9, centro=False)
 

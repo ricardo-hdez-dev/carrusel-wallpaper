@@ -1,0 +1,65 @@
+# ~/.config/carrusel-wallpaper/destinos.toml
+# What gets recolored on `carrusel-wallpaper aplicar <image>`.
+# Templates live in ~/.config/carrusel-wallpaper/plantillas/.
+
+# ---- Config files rendered from templates ----------------------------------
+# `recargar` is a shell command run once (deduplicated) after the files change.
+
+[[plantilla]]
+nombre = "kitty"
+plantilla = "kitty-colores.conf"
+destino = "~/.config/kitty/colores.conf"      # add `include colores.conf` to kitty.conf
+recargar = "pkill -USR1 -x kitty || true"
+
+[[plantilla]]
+nombre = "rofi"
+plantilla = "rofi-colores.rasi"
+destino = "~/.config/rofi/colores.rasi"        # @import "colores.rasi" in your theme
+
+[[plantilla]]
+nombre = "dunst"
+plantilla = "dunst-colores.conf"
+destino = "~/.config/dunst/dunstrc.d/50-colores.conf"
+recargar = "dunstctl reload"
+
+[[plantilla]]
+nombre = "polybar"
+plantilla = "polybar-colores.ini"
+destino = "~/.config/polybar/colores.ini"      # include-file = colores.ini
+recargar = "polybar-msg cmd restart >/dev/null 2>&1 || true"
+
+[[plantilla]]
+nombre = "gtk3"
+plantilla = "gtk-3.0.css"
+destino = "~/.config/gtk-3.0/gtk.css"          # uses @cw_* colors: see README
+
+[[plantilla]]
+nombre = "shell"
+plantilla = "colores.sh"
+destino = "~/.config/carrusel-wallpaper/colores.sh"   # `source` it from your scripts
+
+# ---- Images cropped ("cover") from the new wallpaper ------------------------
+# [[recorte]]
+# nombre = "rofi-banner"
+# destino = "~/.config/rofi/images/banner.jpg"
+# ancho = 1000
+# alto = 300
+
+# ---- GTK 2/3/4 + xfwm4 theme generated from a Nord-like base theme ----------
+[gtk]
+activo = true
+base = "~/.themes/Nordic-darker"     # https://github.com/EliverLara/Nordic
+prefijo = "Carrusel"                 # writes ~/.themes/Carrusel-A and -B alternately
+
+# ---- Papirus folders in the accent color (no root needed) -------------------
+[iconos]
+activo = false
+papirus = "/usr/share/icons/Papirus"
+variante = "blue"                    # any installed Papirus folder color
+hereda = "Papirus-Dark"
+prefijo = "Carrusel-Iconos"
+
+# ---- Cross-fade between wallpapers (needs a compositor such as picom) -------
+[fundido]
+activo = true
+duracion_ms = 600

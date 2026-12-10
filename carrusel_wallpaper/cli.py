@@ -2,7 +2,7 @@
 
   paleta <imagen> [-f vista|json|sh] [-a N|GRADOS]   genera la paleta sin aplicarla
   aplicar <imagen> [-a N|GRADOS] [--sin-gtk]         fondo + tema completo
-  restaurar <tema>                                    aplica un tema guardado (p. ej. neon)
+  restaurar <tema>                                    aplica un tema guardado
   tema guardar <nombre> [--desde-sh F] [--fondo F] [--gtk NOMBRE] [--extra k=#hex ...]
   tema listar
   plantilla importar <archivo> --nombre N [--recargar CMD] [--tema T]
@@ -54,7 +54,8 @@ def _imprimir_informe(inf):
 
 def cmd_paleta(a):
     pal = cache.obtener(a.imagen, _acento(a.acento), not a.sin_cache)
-    out = {"vista": salida.vista_terminal, "json": salida.a_json, "sh": salida.a_sh}
+    out = {"vista": salida.vista_terminal, "json": salida.a_json, "sh": salida.a_sh,
+           "sh-neon": lambda p: salida.a_sh(p, neon=True)}
     print(out[a.formato](pal))
     return 0
 
@@ -113,7 +114,12 @@ def cmd_plantilla(a):
     if any(p["nombre"] == a.nombre for p in dest["plantilla"]):
         print(f"error: ya existe una plantilla llamada '{a.nombre}'", file=sys.stderr)
         return 1
-    colores = temas.cargar(a.tema)["colores"]
+    nombre_tema = a.tema or temas.predeterminado()
+    if not nombre_tema:
+        print("error: primero guarda un tema con los colores actuales "
+              "(tema guardar <nombre> --desde-sh ...)", file=sys.stderr)
+        return 1
+    colores = temas.cargar(nombre_tema)["colores"]
     original = archivo.read_text(encoding="utf-8", errors="surrogateescape")
     tpl, usadas, sueltos = plantillas.importar(original, colores)
     if plantillas.renderizar(tpl, colores) != original:
@@ -194,7 +200,7 @@ def main(argv=None):
 
     p = sub.add_parser("paleta", help="genera la paleta de una imagen sin aplicarla")
     p.add_argument("imagen")
-    p.add_argument("-f", "--formato", choices=["vista", "json", "sh"], default="vista")
+    p.add_argument("-f", "--formato", choices=["vista", "json", "sh", "sh-neon"], default="vista")
     p.add_argument("-a", "--acento", help="índice de candidato (0-9) o matiz en grados")
     p.add_argument("--sin-cache", action="store_true")
     p.set_defaults(fn=cmd_paleta)
@@ -225,7 +231,8 @@ def main(argv=None):
     p.add_argument("archivo", nargs="?")
     p.add_argument("--nombre")
     p.add_argument("--recargar", help="comando para recargar el programa")
-    p.add_argument("--tema", default="neon", help="tema guardado cuyos colores reconocer")
+    p.add_argument("--tema", help="tema guardado cuyos colores reconocer "
+                   "(por defecto, el predeterminado)")
     p.set_defaults(fn=cmd_plantilla)
 
     p = sub.add_parser("recorte", help="imágenes que se regeneran recortando el fondo")

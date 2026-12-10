@@ -11,9 +11,9 @@ def a_json(pal):
     return json.dumps(pal.a_dict(), ensure_ascii=False, indent=2)
 
 
-def a_sh(pal, neon=True):
-    """Formato `paleta.sh`. Con neon=True usa los nombres del tema Neón (ROSA, MAGENTA…)
-    para que sea un reemplazo directo; además exporta los nombres genéricos."""
+def a_sh(pal, neon=False):
+    """Variables de shell (BG="#..."). Con neon=True usa además los nombres alternativos
+    de CLAVES_NEON (ROSA, MAGENTA…) para reemplazar un paleta.sh con esos nombres."""
     img = pal.meta.get("imagen", "")
     lineas = [f"# Paleta generada por carrusel-wallpaper a partir de:", f"# {img}", ""]
     for k in P.CLAVES:
