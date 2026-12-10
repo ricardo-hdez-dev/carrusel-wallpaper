@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 
 from . import color as C
 
-VERSION = 1  # súbela si cambia el algoritmo: invalida la caché
+VERSION = 2  # súbela si cambia el algoritmo: invalida la caché
 
 # Orden canónico de claves (genéricas, en inglés para el proyecto público)
 CLAVES = [
@@ -28,6 +28,12 @@ CLAVES = [
     "accent", "accent_strong", "accent_light",
     "yellow", "orange", "red", "green", "blue", "cyan", "purple",
 ]
+
+# Derivadas: variantes que usan algunos configs (ANSI brillantes de la terminal,
+# texto atenuado, bordes suaves). Se calculan con `completar()` si faltan.
+DERIVADAS = ["red_bright", "green_bright", "yellow_bright", "blue_bright",
+             "cyan_bright", "accent_bright", "text_dim", "border_dim"]
+TODAS = CLAVES + DERIVADAS
 
 # Equivalencias con ~/.config/tema-neon/paleta.sh (tema "Neón")
 CLAVES_NEON = {
@@ -51,6 +57,27 @@ SEMANTICOS = {
 
 CROMA_MIN_ACENTO = 0.045  # por debajo, un color se considera gris
 MATIZ_NEUTRO = 260        # matiz de respaldo para imágenes en escala de grises
+
+
+def completar(colores):
+    """Agrega las claves derivadas que falten (no pisa las existentes)."""
+    col = dict(colores)
+
+    def brillante(hx):
+        l, c, h = C.hex_a_oklch(hx)
+        return C.oklch_a_hex(l + (1 - l) * 0.33, c * 0.83, h)
+
+    for base in ("red", "green", "yellow", "blue", "cyan"):
+        col.setdefault(f"{base}_bright", brillante(col[base]))
+    col.setdefault("accent_bright", col["accent_light"])
+    l, c, h = C.hex_a_oklch(col["text"])
+    col.setdefault("text_dim", C.oklch_a_hex(l - 0.048, c * 1.25, h))
+    if "border_dim" not in col:
+        a = C.srgb_a_oklab(C.hex_a_rgb(col["surface1"]))
+        b = C.srgb_a_oklab(C.hex_a_rgb(col["border"]))
+        l, c, h = C.oklab_a_oklch(a + (b - a) * 0.4)
+        col["border_dim"] = C.oklch_a_hex(l, c, h)
+    return {k: col[k] for k in TODAS if k in col} | {k: v for k, v in col.items() if k not in TODAS}
 
 
 @dataclass
@@ -202,7 +229,7 @@ def generar(ruta, acento=None):
         h_ac = matiz_base if matiz_base is not None else MATIZ_NEUTRO
         c_ac = 0.09
 
-    colores = construir(matiz_base, colorido, h_ac, c_ac)
+    colores = completar(construir(matiz_base, colorido, h_ac, c_ac))
     meta = {
         "imagen": os.path.abspath(ruta),
         "matiz_base": None if matiz_base is None else round(matiz_base, 1),

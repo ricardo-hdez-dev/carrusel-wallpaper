@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Lanzador: ejecuta el paquete desde el repositorio, aunque se llame vía enlace simbólico.
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m carrusel_wallpaper "$@"
